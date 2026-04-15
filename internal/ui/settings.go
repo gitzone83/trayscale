@@ -42,6 +42,18 @@ func (a *App) initSettings(ctx context.Context) {
 
 		case "polling-interval":
 			a.poller.SetInterval() <- a.getInterval()
+
+		case "auto-vpn-enabled":
+			if a.settings.Boolean("auto-vpn-enabled") {
+				a.startAutoWatcher(ctx)
+			} else {
+				a.stopAutoWatcher()
+			}
+
+		case "auto-vpn-trusted-ssids":
+			if a.autoWatcher != nil {
+				go a.autoWatcher.Reevaluate(ctx)
+			}
 		}
 	})
 
@@ -96,6 +108,7 @@ func (a *App) showPreferences() {
 	dialog := NewPreferencesDialog()
 	a.settings.Bind("tray-icon", dialog.UseTrayIconRow.Object, "active", gio.SettingsBindDefault)
 	a.settings.Bind("polling-interval", dialog.PollingIntervalAdjustment.Object, "value", gio.SettingsBindDefault)
+	dialog.addAutoVPNActions(a, a.settings)
 	dialog.PreferencesDialog.Present(a.window())
 }
 
